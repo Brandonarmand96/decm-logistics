@@ -7,10 +7,16 @@ const browser = await chromium.launch({
 });
 
 const expectations = {
-  "/": "DECM Nexus | Integrated Logistics & Consulting",
+  "/": "DECM Nexus | Customs clearance and inland delivery",
   "/services": "Services | DECM Nexus",
-  "/about": "About | DECM Nexus",
-  "/contact": "Contact | DECM Nexus",
+  "/tracking": "Track a shipment | DECM Nexus",
+  "/quote": "Request a quote | DECM Nexus",
+  "/about": "About and contact | DECM Nexus",
+  "/fr": "DECM Nexus | Dédouanement et livraison",
+  "/fr/services": "Services | DECM Nexus",
+  "/fr/tracking": "Suivre un envoi | DECM Nexus",
+  "/fr/quote": "Demander un devis | DECM Nexus",
+  "/fr/about": "À propos et contact | DECM Nexus",
 };
 
 for (const [path, expectedTitle] of Object.entries(expectations)) {
@@ -66,7 +72,7 @@ await portal.close();
 const sitemap = await fetch("http://127.0.0.1:4173/sitemap.xml").then(
   (response) => response.text(),
 );
-for (const path of ["/", "/services", "/about", "/contact"]) {
+for (const path of Object.keys(expectations)) {
   const suffix = path === "/" ? "/</loc>" : `${path}</loc>`;
   if (!sitemap.includes(`https://decmnexus.com${suffix}`)) {
     throw new Error(`sitemap.xml is missing ${path}`);
@@ -77,4 +83,4 @@ if (sitemap.includes("/app")) {
 }
 
 await browser.close();
-console.log("SEO checks passed for four public routes and the private portal.");
+console.log("SEO checks passed for ten public pages and the private portal.");

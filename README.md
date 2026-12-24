@@ -1,6 +1,6 @@
-# DECM Nexus Control Tower
+# DECM Nexus
 
-An installable PWA and local API for logistics, procurement, partner, finance, evidence, and reporting workflows.
+The public website in English and French, the client portal, and the operations workspace, with one API behind them.
 
 ## Run locally
 
@@ -8,9 +8,17 @@ An installable PWA and local API for logistics, procurement, partner, finance, e
 2. Copy `.env.example` to `.env` and replace `JWT_SECRET` before any shared deployment.
 3. Start the web application and API together with `npm run dev`.
 4. Open `http://127.0.0.1:4173` for the public homepage.
-5. Open `http://127.0.0.1:4173/app` for the operational portal.
+5. Open `http://127.0.0.1:4173/app` to sign in. Staff see operations; client logins see only their own company.
 
-The seeded local administrator is `admin@decmnexus.com` with password `ChangeMe123!`. Change this immediately from the application sidebar.
+The seeded local administrator is `admin@decmnexus.com` with password `ChangeMe123!`. Change this immediately with the Password button.
+
+An empty database is filled with sample shipments, including a sample client login (see `server/seed.ts`). An existing database is upgraded on start and keeps its records.
+
+## Fill in before launch
+
+- Phone, WhatsApp, address and opening hours: `src/site/contact.ts`
+- Photos: put files in `public/photos` and set their paths in `src/site/photos.tsx`
+- Website text in both languages: `src/site/copy.ts`
 
 ## Remove demonstration data
 
@@ -50,12 +58,9 @@ The included SQLite database and local document directory are appropriate for a 
 For temporary client sharing and a stable single-server Render deployment, see
 [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-## Frontend structure
+## Structure
 
-- `src/App.tsx` owns routing, authenticated state and the application shell.
-- `src/marketing/MarketingSite.tsx` owns the four public marketing pages.
-- `src/auth/Login.tsx` owns the authentication screen.
-- `src/operations/OperationsViews.tsx` owns operational page composition.
-- `src/operations/OperationsUi.tsx` contains reusable headings, status feedback,
-  tables, tags and empty states.
-- `src/operations/RecordDrawer.tsx` owns reusable record-entry forms.
+- `src/App.tsx`: decides between website, portal, operations and phone sign-off.
+- `src/site`: public website. `src/portal`: client portal. `src/staff`: operations and delivery sign-off.
+- `server/public.ts`: endpoints without a sign-in. `server/portal.ts`: endpoints limited to one client.
+- `server/migrate.ts`: upgrades an existing database.

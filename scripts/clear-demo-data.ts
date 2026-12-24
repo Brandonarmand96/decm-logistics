@@ -13,9 +13,16 @@ const db = dryRun
   ? new Database(databasePath, { readonly: true, fileMustExist: true })
   : (await import("../server/db.js")).db;
 
-const demoJobs = ["NX-24014", "NX-24015", "NX-24016", "NX-24017", "NX-24018"];
-const demoRequests = ["SR-1040", "SR-1041", "SR-1042", "SR-1043", "SR-1044"];
-const demoProcurement = ["PR-1046", "PR-1047", "PR-1048"];
+// Sample records are found by their marker text, never by number alone: real records can reach the same numbers.
+const demoRequest =
+  "(details='Seeded demonstration record' OR details LIKE 'Demonstration record: %')";
+const demoPurchases = [
+  ["PR-1046", "Classroom furniture", "Helio Schools"],
+  ["PR-1047", "Relief hygiene kits × 800", "ReliefBridge Africa"],
+  ["PR-1047", "800 hygiene kits", "ReliefBridge Africa"],
+  ["PR-1048", "Solar cold-chain equipment", "Aster Medical"],
+  ["PR-1048", "Classroom furniture", "Helio Schools"],
+];
 const demoSuppliers = [
   ["Atlas Industrial Supply", "orders@atlas.example"],
   ["MedAxis Wholesale", "sales@medaxis.example"],
@@ -26,9 +33,9 @@ const placeholders = (items: unknown[]) => items.map(() => "?").join(",");
 const jobIds = (
   db
     .prepare(
-      `SELECT id FROM jobs WHERE reference IN (${placeholders(demoJobs)})`,
+      `SELECT id FROM jobs WHERE request_id IN (SELECT id FROM service_requests WHERE ${demoRequest})`,
     )
-    .all(...demoJobs) as { id: number }[]
+    .all() as { id: number }[]
 ).map((row) => row.id);
 const linkedDocuments = jobIds.length
   ? (db
@@ -37,21 +44,25 @@ const linkedDocuments = jobIds.length
       )
       .all(...jobIds) as { stored_name: string }[])
   : [];
-const count = (table: string, column: string, values: string[]) =>
-  Number(
-    (
-      db
-        .prepare(
-          `SELECT COUNT(*) count FROM ${table} WHERE ${column} IN (${placeholders(values)})`,
-        )
-        .get(...values) as { count: number }
-    ).count,
-  );
+const requestCount = (
+  db
+    .prepare(`SELECT COUNT(*) count FROM service_requests WHERE ${demoRequest}`)
+    .get() as { count: number }
+).count;
+const purchaseIds = demoPurchases.flatMap((purchase) =>
+  (
+    db
+      .prepare(
+        "SELECT id FROM procurement_requests WHERE reference=? AND requirement=? AND client=?",
+      )
+      .all(...purchase) as { id: number }[]
+  ).map((row) => row.id),
+);
 
 console.table({
   jobs: jobIds.length,
-  requests: count("service_requests", "reference", demoRequests),
-  procurement: count("procurement_requests", "reference", demoProcurement),
+  requests: requestCount,
+  procurement: purchaseIds.length,
   linkedDocuments: linkedDocuments.length,
 });
 if (dryRun) {
@@ -69,15 +80,12 @@ db.transaction(() => {
     db.prepare(`DELETE FROM expenses WHERE job_id IN (${ids})`).run(...jobIds);
     db.prepare(`DELETE FROM invoices WHERE job_id IN (${ids})`).run(...jobIds);
   }
-  db.prepare(
-    `DELETE FROM jobs WHERE reference IN (${placeholders(demoJobs)})`,
-  ).run(...demoJobs);
-  db.prepare(
-    `DELETE FROM service_requests WHERE reference IN (${placeholders(demoRequests)})`,
-  ).run(...demoRequests);
-  db.prepare(
-    `DELETE FROM procurement_requests WHERE reference IN (${placeholders(demoProcurement)})`,
-  ).run(...demoProcurement);
+  for (const id of jobIds) db.prepare("DELETE FROM jobs WHERE id=?").run(id);
+  db.prepare(`DELETE FROM service_requests WHERE ${demoRequest}`).run();
+  for (const id of purchaseIds)
+    db.prepare("DELETE FROM procurement_requests WHERE id=?").run(id);
+  db.prepare("DELETE FROM transporters WHERE registration='SAMPLE-01'").run();
+  db.prepare("DELETE FROM users WHERE email='client@aster.example'").run();
   for (const [name, email] of demoSuppliers) {
     db.prepare(
       "DELETE FROM suppliers WHERE name=? AND email=? AND NOT EXISTS (SELECT 1 FROM bids WHERE bids.supplier_id=suppliers.id)",
@@ -88,8 +96,9 @@ db.transaction(() => {
   ).run();
 })();
 
+const uploads = path.resolve(process.env.UPLOAD_DIR || "data/uploads");
 for (const document of linkedDocuments) {
-  const uploadPath = path.resolve("data/uploads", document.stored_name);
+  const uploadPath = path.join(uploads, path.basename(document.stored_name));
   if (fs.existsSync(uploadPath)) fs.unlinkSync(uploadPath);
 }
 

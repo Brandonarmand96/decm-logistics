@@ -22,16 +22,7 @@ for (const [name, viewport] of Object.entries({
     path: `.impeccable/review/home-${name}.png`,
     fullPage: true,
   });
-  if (name === "desktop") {
-    const serviceCard = page.locator(".service-showcase-grid > a").nth(1);
-    await serviceCard.scrollIntoViewIfNeeded();
-    await serviceCard.hover();
-    await page.screenshot({
-      path: ".impeccable/review/home-service-hover.png",
-      fullPage: false,
-    });
-  }
-  for (const route of ["services", "about", "contact"]) {
+  for (const route of ["services", "tracking", "quote", "about", "fr"]) {
     await page.goto(`http://127.0.0.1:4173/${route}`, { waitUntil: "networkidle" });
     await page.screenshot({
       path: `.impeccable/review/${route}-${name}.png`,
@@ -45,8 +36,8 @@ for (const [name, viewport] of Object.entries({
   });
   await page.getByLabel("Email").fill("admin@decmnexus.com");
   await page.getByLabel("Password").fill("ChangeMe123!");
-  await page.getByRole("button", { name: "Sign in securely" }).click();
-  await page.getByRole("heading", { name: "Operations in motion" }).waitFor();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("heading", { name: "Active shipments" }).waitFor();
   await page.screenshot({
     path: `.impeccable/review/${name}.png`,
     fullPage: true,

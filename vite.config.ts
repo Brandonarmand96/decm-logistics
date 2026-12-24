@@ -6,20 +6,20 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": "http://127.0.0.1:4174",
-      "/uploads": "http://127.0.0.1:4174",
+      
     },
   },
   plugins: [
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["decm-nexus-logo.png", "decm-nexus-app-icon.png"],
+      includeAssets: ["logo-globe.png", "logo-word.png", "logo-word-white.png", "decm-nexus-app-icon.png"],
       manifest: {
-        name: "DECM Nexus Control Tower",
+        name: "DECM Nexus",
         short_name: "Nexus",
-        description: "Logistics and procurement operations workspace",
+        description: "Shipments, documents and delivery sign-off",
         theme_color: "#0B3D91",
-        background_color: "#f4f1e9",
+        background_color: "#ffffff",
         display: "standalone",
         start_url: "/app",
         icons: [
@@ -37,7 +37,7 @@ export default defineConfig({
           },
         ],
       },
-      workbox: { navigateFallback: "/index.html" },
+      workbox: { navigateFallback: "/index.html", navigateFallbackDenylist: [/^\/api\//] },
     }),
   ],
 });

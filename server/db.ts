@@ -2,6 +2,8 @@ import Database from 'better-sqlite3'
 import bcrypt from 'bcryptjs'
 import fs from 'node:fs'
 import path from 'node:path'
+import { migrate } from './migrate.js'
+import { seedDemo } from './seed.js'
 
 const dataDir = path.resolve('data')
 fs.mkdirSync(dataDir, { recursive: true })
@@ -44,7 +46,7 @@ CREATE TABLE IF NOT EXISTS quotations (
   reference TEXT NOT NULL UNIQUE,
   request_id INTEGER NOT NULL,
   amount REAL NOT NULL,
-  currency TEXT NOT NULL DEFAULT 'NGN',
+  currency TEXT NOT NULL DEFAULT 'XAF',
   status TEXT NOT NULL DEFAULT 'Draft',
   valid_until TEXT,
   notes TEXT DEFAULT '',
@@ -95,7 +97,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   job_id INTEGER,
   client TEXT NOT NULL,
   amount REAL NOT NULL,
-  currency TEXT NOT NULL DEFAULT 'NGN',
+  currency TEXT NOT NULL DEFAULT 'XAF',
   due_date TEXT,
   status TEXT NOT NULL DEFAULT 'Draft',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -183,27 +185,14 @@ if (!seedUser) {
     .run('DECM Administrator', 'admin@decmnexus.com', bcrypt.hashSync('ChangeMe123!', 12), 'admin')
 }
 
+migrate(db)
+
+export const uploadDir = path.resolve(process.env.UPLOAD_DIR || path.join(dataDir, 'uploads'))
+fs.mkdirSync(uploadDir, { recursive: true })
+
 const count = (db.prepare('SELECT COUNT(*) as count FROM jobs').get() as {count:number}).count
 const demoDisabled = db.prepare("SELECT value FROM app_meta WHERE key='demo_seed_disabled'").get() as {value:string}|undefined
-if (!count && !demoDisabled && process.env.SEED_DEMO_DATA !== 'false') {
-  const insertRequest = db.prepare('INSERT INTO service_requests (reference,customer,contact_email,service,origin,destination,details,status,created_by) VALUES (?,?,?,?,?,?,?,?,1)')
-  const insertJob = db.prepare('INSERT INTO jobs (reference,request_id,client,service,origin,destination,status,owner,promise,value,cost) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
-  const samples = [
-    ['NX-24018','Aster Medical','Procurement + delivery','Lagos','Abuja','In transit','T. Adeyemi','Today, 16:30',4850000,3720000],
-    ['NX-24017','BuildCore Projects','Heavy equipment logistics','Apapa','Ibadan','At checkpoint','K. Mensah','Today, 18:00',1680000,1190000],
-    ['NX-24016','ReliefBridge Africa','Humanitarian distribution','Kano','Katsina','Exception','I. Bello','Overdue 2h',2950000,2310000],
-    ['NX-24015','Northstar Retail','Regional distribution','Lagos','Benin City','Awaiting pickup','S. Okafor','Tomorrow, 09:00',920000,610000],
-    ['NX-24014','Helio Schools','Office procurement','Ikeja','Lekki','Delivered','T. Adeyemi','Delivered 10:42',740000,548000],
-  ]
-  db.transaction(() => samples.forEach((j, i) => {
-    const r = insertRequest.run(`SR-${1040+i}`, j[1], '', j[2], j[3], j[4], 'Seeded demonstration record', 'Approved')
-    insertJob.run(j[0], r.lastInsertRowid, ...j.slice(1))
-  }))()
-  const supplier = db.prepare('INSERT INTO suppliers (name,category,email,score,status,orders) VALUES (?,?,?,?,?,?)')
-  ;[['Atlas Industrial Supply','Equipment','orders@atlas.example',92,'Verified',18],['MedAxis Wholesale','Medical supplies','sales@medaxis.example',88,'Verified',11],['Coastal Fleet Partners','Transport','dispatch@coastal.example',81,'Review due',27],['Prime Office Source','General supplies','hello@prime.example',76,'Provisional',8]].forEach(x=>supplier.run(...x))
-  const procurement = db.prepare('INSERT INTO procurement_requests (reference,requirement,client,amount,stage,due_date,created_by) VALUES (?,?,?,?,?,?,1)')
-  ;[['PR-1048','Solar cold-chain equipment','Aster Medical',12300000,'Bid comparison','2026-10-30'],['PR-1047','Relief hygiene kits × 800','ReliefBridge Africa',8640000,'Supplier awarded','2026-11-01'],['PR-1046','Classroom furniture','Helio Schools',4920000,'Goods received','2026-10-28']].forEach(x=>procurement.run(...x))
-}
+if (!count && !demoDisabled && process.env.SEED_DEMO_DATA !== 'false') seedDemo(db, uploadDir)
 
 export function audit(userId:number|undefined, action:string, entityType:string, entityId:number|bigint|undefined, details:unknown={}) {
   db.prepare('INSERT INTO audit_logs (user_id,action,entity_type,entity_id,details) VALUES (?,?,?,?,?)')
@@ -211,6 +200,7 @@ export function audit(userId:number|undefined, action:string, entityType:string,
 }
 
 export function nextReference(prefix:string, table:string) {
-  const row = db.prepare(`SELECT id FROM ${table} ORDER BY id DESC LIMIT 1`).get() as {id:number}|undefined
-  return `${prefix}-${String((row?.id || 0) + 1001).padStart(4,'0')}`
+  const rows = db.prepare(`SELECT reference FROM ${table} WHERE reference LIKE ?`).all(`${prefix}-%`) as {reference:string}[]
+  const highest = rows.reduce((max, r) => Math.max(max, Number(r.reference.slice(prefix.length + 1)) || 0), 1000)
+  return `${prefix}-${highest + 1}`
 }

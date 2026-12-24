@@ -1,96 +1,40 @@
-import { FormEvent, useState } from "react";
-import { AlertTriangle, LoaderCircle, ShieldCheck } from "lucide-react";
-import { login } from "../api";
+import { type FormEvent, useState } from "react";
+import { login, type Session } from "../api";
 
-export function Login({ onLogin }: { onLogin: (s: any) => void }) {
+export function Login({ onLogin }: { onLogin: (s: Session) => void }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const fd = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget);
     try {
-      onLogin(await login(String(fd.get("email")), String(fd.get("password"))));
+      onLogin(await login(String(form.get("email")), String(form.get("password"))));
     } catch (err) {
       setError((err as Error).message);
-    } finally {
       setBusy(false);
     }
   }
   return (
-    <main className="login-page">
-      <section className="login-sheet">
-        <a className="login-back" href="/">
-          Back to website
+    <main className="login">
+      <section>
+        <a className="logo" href="/" aria-label="DECM Nexus home">
+          <img src="/logo-globe.png" alt="" width="58" height="52" />
+          <img src="/logo-word.png" alt="DECM Nexus Integrated Logistics and Consulting Ltd" width="190" height="32" />
         </a>
-        <div className="brand login-brand">
-          <img
-            src="/decm-nexus-logo.png"
-            alt="DECM Nexus Integrated Logistics and Consulting Ltd"
-          />
-        </div>
-        <h1>Accountable operations begin here.</h1>
-        <p>
-          Sign in to coordinate requests, jobs, procurement, partners, finance
-          and reporting in one auditable workspace.
-        </p>
-        {error && (
-          <div className="inline-error">
-            <AlertTriangle />
-            {error}
-          </div>
-        )}
+        <h1>Sign in</h1>
+        <p>See your shipments, documents and costs.</p>
         <form onSubmit={submit}>
-          <label>
-            Email
-            <input
-              name="email"
-              type="email"
-              required
-              placeholder="you@company.com"
-              autoComplete="username"
-            />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              placeholder="Enter your password"
-              autoComplete="current-password"
-            />
-          </label>
-          <button className="primary" disabled={busy}>
-            {busy ? <LoaderCircle className="spin" /> : <ShieldCheck />}
-            {busy ? "Signing in…" : "Sign in securely"}
-          </button>
+          <label>Email<input name="email" type="email" required autoComplete="username" /></label>
+          <label>Password<input name="password" type="password" required minLength={8} autoComplete="current-password" /></label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="btn big" disabled={busy}>{busy ? "Signing in" : "Sign in"}</button>
         </form>
-        <small>
-          Authorized access only. Contact your administrator for help.
-        </small>
+        <p>No login yet? Ask your coordinator to set one up.</p>
+        <a className="strong-link" href="/">Back to the website</a>
       </section>
-      <aside className="login-context">
-        <h2>From Strategy to Delivery.</h2>
-        <dl>
-          <div>
-            <dt>One record</dt>
-            <dd>
-              Every request, decision, movement and document stays connected.
-            </dd>
-          </div>
-          <div>
-            <dt>Clear ownership</dt>
-            <dd>Promised dates, next actions and exceptions remain visible.</dd>
-          </div>
-          <div>
-            <dt>Commercial control</dt>
-            <dd>Revenue, direct cost and contribution sit beside the work.</dd>
-          </div>
-        </dl>
-      </aside>
+      <div className="login-side" aria-hidden="true" />
     </main>
   );
 }

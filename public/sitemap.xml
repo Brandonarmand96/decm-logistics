@@ -3,21 +3,41 @@
   <url>
     <loc>https://decmnexus.com/</loc>
     <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
   </url>
   <url>
     <loc>https://decmnexus.com/services</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/tracking</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/quote</loc>
+    <changefreq>monthly</changefreq>
   </url>
   <url>
     <loc>https://decmnexus.com/about</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
   </url>
   <url>
-    <loc>https://decmnexus.com/contact</loc>
-    <changefreq>yearly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://decmnexus.com/fr</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/fr/services</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/fr/tracking</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/fr/quote</loc>
+    <changefreq>monthly</changefreq>
+  </url>
+  <url>
+    <loc>https://decmnexus.com/fr/about</loc>
+    <changefreq>monthly</changefreq>
   </url>
 </urlset>

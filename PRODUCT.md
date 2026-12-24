@@ -52,4 +52,4 @@ The source document at `C:\Users\USER\Downloads\DECM Nexus Branding.docx` confir
 
 ## Accessibility and Inclusion
 
-The web application should support keyboard navigation, readable contrast, responsive layouts, and clear language. English is the initial interface language; French remains a future regional requirement.
+The web application should support keyboard navigation, readable contrast, responsive layouts, and clear language. The public website is in English and French. The portal and operations workspace are in English.
